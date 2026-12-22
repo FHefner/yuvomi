@@ -1411,7 +1411,15 @@
         "tableInsertAction": "Inserisci",
         "tableColumnHeading": "Colonna {{n}}",
         "tableColumnsRangeError": "Scegli da 1 a 12 colonne.",
-        "tableRowsRangeError": "Scegli da 1 a 50 righe di dati."
+        "tableRowsRangeError": "Scegli da 1 a 50 righe di dati.",
+        "tableEditorLabel": "Modifica tabella",
+        "tableActionsLabel": "Azioni tabella",
+        "tableInsertRowAbove": "Inserisci riga sopra",
+        "tableInsertRowBelow": "Inserisci riga sotto",
+        "tableInsertColBefore": "Inserisci colonna prima",
+        "tableInsertColAfter": "Inserisci colonna dopo",
+        "tableDeleteRow": "Elimina riga",
+        "tableDeleteCol": "Elimina colonna"
     },
     "contacts": {
         "manageCategories": "Gestisci categorie",

@@ -1429,7 +1429,15 @@
         "tableInsertAction": "삽입",
         "tableColumnHeading": "열 {{n}}",
         "tableColumnsRangeError": "열은 1개에서 12개 사이로 선택해 주세요.",
-        "tableRowsRangeError": "데이터 행은 1개에서 50개 사이로 선택해 주세요."
+        "tableRowsRangeError": "데이터 행은 1개에서 50개 사이로 선택해 주세요.",
+        "tableEditorLabel": "표 편집",
+        "tableActionsLabel": "표 작업",
+        "tableInsertRowAbove": "위에 행 추가",
+        "tableInsertRowBelow": "아래에 행 추가",
+        "tableInsertColBefore": "앞에 열 추가",
+        "tableInsertColAfter": "뒤에 열 추가",
+        "tableDeleteRow": "행 삭제",
+        "tableDeleteCol": "열 삭제"
     },
     "contacts": {
         "manageCategories": "카테고리 관리",

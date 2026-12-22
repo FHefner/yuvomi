@@ -1411,7 +1411,15 @@
         "tableInsertAction": "Invoegen",
         "tableColumnHeading": "Kolom {{n}}",
         "tableColumnsRangeError": "Kies tussen 1 en 12 kolommen.",
-        "tableRowsRangeError": "Kies tussen 1 en 50 gegevensrijen."
+        "tableRowsRangeError": "Kies tussen 1 en 50 gegevensrijen.",
+        "tableEditorLabel": "Tabel bewerken",
+        "tableActionsLabel": "Tabelacties",
+        "tableInsertRowAbove": "Rij erboven invoegen",
+        "tableInsertRowBelow": "Rij eronder invoegen",
+        "tableInsertColBefore": "Kolom ervoor invoegen",
+        "tableInsertColAfter": "Kolom erna invoegen",
+        "tableDeleteRow": "Rij verwijderen",
+        "tableDeleteCol": "Kolom verwijderen"
     },
     "contacts": {
         "manageCategories": "Categorieën beheren",

@@ -1411,7 +1411,15 @@
         "tableInsertAction": "Infoga",
         "tableColumnHeading": "Kolumn {{n}}",
         "tableColumnsRangeError": "Välj mellan 1 och 12 kolumner.",
-        "tableRowsRangeError": "Välj mellan 1 och 50 datarader."
+        "tableRowsRangeError": "Välj mellan 1 och 50 datarader.",
+        "tableEditorLabel": "Redigera tabell",
+        "tableActionsLabel": "Tabellåtgärder",
+        "tableInsertRowAbove": "Infoga rad ovanför",
+        "tableInsertRowBelow": "Infoga rad nedanför",
+        "tableInsertColBefore": "Infoga kolumn före",
+        "tableInsertColAfter": "Infoga kolumn efter",
+        "tableDeleteRow": "Ta bort rad",
+        "tableDeleteCol": "Ta bort kolumn"
     },
     "contacts": {
         "manageCategories": "Hantera kategorier",

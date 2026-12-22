@@ -1429,7 +1429,15 @@
         "tableInsertAction": "Sisipkan",
         "tableColumnHeading": "Kolom {{n}}",
         "tableColumnsRangeError": "Pilih antara 1 hingga 12 kolom.",
-        "tableRowsRangeError": "Pilih antara 1 hingga 50 baris data."
+        "tableRowsRangeError": "Pilih antara 1 hingga 50 baris data.",
+        "tableEditorLabel": "Edit tabel",
+        "tableActionsLabel": "Aksi tabel",
+        "tableInsertRowAbove": "Sisipkan baris di atas",
+        "tableInsertRowBelow": "Sisipkan baris di bawah",
+        "tableInsertColBefore": "Sisipkan kolom sebelumnya",
+        "tableInsertColAfter": "Sisipkan kolom sesudahnya",
+        "tableDeleteRow": "Hapus baris",
+        "tableDeleteCol": "Hapus kolom"
     },
     "contacts": {
         "manageCategories": "Kelola kategori",

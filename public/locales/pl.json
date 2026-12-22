@@ -1595,7 +1595,15 @@
         "tableInsertAction": "Wstaw",
         "tableColumnHeading": "Kolumna {{n}}",
         "tableColumnsRangeError": "Wybierz od 1 do 12 kolumn.",
-        "tableRowsRangeError": "Wybierz od 1 do 50 wierszy danych."
+        "tableRowsRangeError": "Wybierz od 1 do 50 wierszy danych.",
+        "tableEditorLabel": "Edytuj tabelę",
+        "tableActionsLabel": "Akcje tabeli",
+        "tableInsertRowAbove": "Wstaw wiersz powyżej",
+        "tableInsertRowBelow": "Wstaw wiersz poniżej",
+        "tableInsertColBefore": "Wstaw kolumnę przed",
+        "tableInsertColAfter": "Wstaw kolumnę po",
+        "tableDeleteRow": "Usuń wiersz",
+        "tableDeleteCol": "Usuń kolumnę"
     },
     "contacts": {
         "manageCategories": "Zarządzaj kategoriami",

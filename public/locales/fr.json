@@ -1411,7 +1411,15 @@
         "tableInsertAction": "Insérer",
         "tableColumnHeading": "Colonne {{n}}",
         "tableColumnsRangeError": "Veuillez choisir entre 1 et 12 colonnes.",
-        "tableRowsRangeError": "Veuillez choisir entre 1 et 50 lignes de données."
+        "tableRowsRangeError": "Veuillez choisir entre 1 et 50 lignes de données.",
+        "tableEditorLabel": "Modifier le tableau",
+        "tableActionsLabel": "Actions du tableau",
+        "tableInsertRowAbove": "Insérer une ligne au-dessus",
+        "tableInsertRowBelow": "Insérer une ligne en dessous",
+        "tableInsertColBefore": "Insérer une colonne avant",
+        "tableInsertColAfter": "Insérer une colonne après",
+        "tableDeleteRow": "Supprimer la ligne",
+        "tableDeleteCol": "Supprimer la colonne"
     },
     "contacts": {
         "manageCategories": "Gérer les catégories",

@@ -18,8 +18,10 @@ import {
   DEFAULT_TABLE_COLS,
   DEFAULT_TABLE_ROWS,
   createMarkdownTable,
+  findMarkdownTables,
 } from '/utils/markdown-table.ts';
 import { promptTableDimensions } from '/utils/markdown-table-dialog.ts';
+import { wireMarkdownTableLiveEditor } from '/utils/markdown-table-editor.ts';
 
 type FormatAction = { format: string; icon: string; label: string };
 
@@ -90,6 +92,7 @@ export function renderMarkdownToolbar(): string {
 export function wireMarkdownToolbar(root: ParentNode, textarea: HTMLTextAreaElement): void {
   const bar = root.querySelector<HTMLElement>('.md-toolbar');
   const buttons = [...root.querySelectorAll<HTMLElement>('.md-toolbar__btn[data-format]')];
+  const tableEditor = wireMarkdownTableLiveEditor(root, textarea);
 
   buttons.forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -102,10 +105,12 @@ export function wireMarkdownToolbar(root: ParentNode, textarea: HTMLTextAreaElem
           textarea.focus();
           return;
         }
+        const insertedIndex = findMarkdownTables(textarea.value.slice(0, savedStart)).length;
         textarea.selectionStart = savedStart;
         textarea.selectionEnd = savedEnd;
         applyFormat(textarea, 'table', dims);
-        textarea.focus();
+        tableEditor.sync();
+        tableEditor.focusTableCell(insertedIndex, -1, 0);
         return;
       }
       applyFormat(textarea, format);

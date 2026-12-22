@@ -1411,7 +1411,15 @@
         "tableInsertAction": "Sett inn",
         "tableColumnHeading": "Kolonne {{n}}",
         "tableColumnsRangeError": "Velg mellom 1 og 12 kolonner.",
-        "tableRowsRangeError": "Velg mellom 1 og 50 datarader."
+        "tableRowsRangeError": "Velg mellom 1 og 50 datarader.",
+        "tableEditorLabel": "Rediger tabell",
+        "tableActionsLabel": "Tabellhandlinger",
+        "tableInsertRowAbove": "Sett inn rad over",
+        "tableInsertRowBelow": "Sett inn rad under",
+        "tableInsertColBefore": "Sett inn kolonne før",
+        "tableInsertColAfter": "Sett inn kolonne etter",
+        "tableDeleteRow": "Slett rad",
+        "tableDeleteCol": "Slett kolonne"
     },
     "contacts": {
         "manageCategories": "Administrer kategorier",

@@ -1411,7 +1411,15 @@
         "tableInsertAction": "Ekle",
         "tableColumnHeading": "Sütun {{n}}",
         "tableColumnsRangeError": "Lütfen 1 ile 12 arasında sütun seçin.",
-        "tableRowsRangeError": "Lütfen 1 ile 50 arasında veri satırı seçin."
+        "tableRowsRangeError": "Lütfen 1 ile 50 arasında veri satırı seçin.",
+        "tableEditorLabel": "Tabloyu düzenle",
+        "tableActionsLabel": "Tablo işlemleri",
+        "tableInsertRowAbove": "Üste satır ekle",
+        "tableInsertRowBelow": "Alta satır ekle",
+        "tableInsertColBefore": "Öncesine sütun ekle",
+        "tableInsertColAfter": "Sonrasına sütun ekle",
+        "tableDeleteRow": "Satırı sil",
+        "tableDeleteCol": "Sütunu sil"
     },
     "contacts": {
         "manageCategories": "Kategorileri yönet",

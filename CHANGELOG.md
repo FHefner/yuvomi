@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Visual Markdown table editing with a context menu in editors and editable note reading views.**
+  While editing a note or task description, a live visual table editor appears below the text field
+  and stays synchronized with the Markdown source. Rendered tables in an editable note's reading
+  view can also be edited inline; both provide a context menu (right-click or cell menu button) to
+  insert rows above or below, insert columns before or after, and delete the current row or column
+  while protecting the header row and the last remaining row or column.
 - **Notes and task descriptions support Markdown tables, with a table insert dialog.**
   `renderMarkdownLight()` now renders GFM pipe tables (header row, column alignment, inline
   Markdown inside cells, escaped pipes and a horizontal scroll wrapper) on note cards, in the note

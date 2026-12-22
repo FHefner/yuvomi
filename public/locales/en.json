@@ -1411,7 +1411,15 @@
         "tableInsertAction": "Insert",
         "tableColumnHeading": "Column {{n}}",
         "tableColumnsRangeError": "Please choose 1 to 12 columns.",
-        "tableRowsRangeError": "Please choose 1 to 50 data rows."
+        "tableRowsRangeError": "Please choose 1 to 50 data rows.",
+        "tableEditorLabel": "Edit table",
+        "tableActionsLabel": "Table actions",
+        "tableInsertRowAbove": "Insert row above",
+        "tableInsertRowBelow": "Insert row below",
+        "tableInsertColBefore": "Insert column before",
+        "tableInsertColAfter": "Insert column after",
+        "tableDeleteRow": "Delete row",
+        "tableDeleteCol": "Delete column"
     },
     "contacts": {
         "manageCategories": "Manage categories",

@@ -1411,7 +1411,15 @@
         "tableInsertAction": "挿入",
         "tableColumnHeading": "列 {{n}}",
         "tableColumnsRangeError": "列数は1から12の間で指定してください。",
-        "tableRowsRangeError": "データ行数は1から50の間で指定してください。"
+        "tableRowsRangeError": "データ行数は1から50の間で指定してください。",
+        "tableEditorLabel": "表を編集",
+        "tableActionsLabel": "表の操作",
+        "tableInsertRowAbove": "上に行を挿入",
+        "tableInsertRowBelow": "下に行を挿入",
+        "tableInsertColBefore": "左に列を挿入",
+        "tableInsertColAfter": "右に列を挿入",
+        "tableDeleteRow": "行を削除",
+        "tableDeleteCol": "列を削除"
     },
     "contacts": {
         "manageCategories": "カテゴリーを管理",

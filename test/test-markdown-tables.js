@@ -3,8 +3,10 @@
  *
  * Covers:
  *  - GFM pipe table parsing, alignment, inline markdown, escaping and XSS protection
- *  - Pure table generation and serialization (`createMarkdownTable`, `serializeMarkdownTable`, `findMarkdownTables`)
- *  - Toolbar table button -> `askOverModal` dimension dialog -> textarea insertion
+ *  - Pure table generation, cell updates, row/column insertion & deletion, CRLF preservation
+ *  - Context menu action rules (header row, single row, single column protection)
+ *  - Toolbar table button -> askOverModal dimension dialog -> textarea insertion
+ *  - Interactive vs read-only table rendering and notes dialog wiring
  *  - Complete translations across all 27 locales
  * Run: node --loader ./test/test-browser-loader.mjs --test test/test-markdown-tables.js
  */
@@ -14,13 +16,25 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { renderMarkdownLight } from '../public/utils/html.ts';
 import {
+  canDeleteTableColumn,
+  canDeleteTableRow,
+  canInsertRowAbove,
   createMarkdownTable,
+  deleteTableColumn,
+  deleteTableRow,
   findMarkdownTables,
+  insertTableColumn,
+  insertTableRow,
+  replaceMarkdownTable,
   serializeMarkdownTable,
+  updateTableCell,
 } from '../public/utils/markdown-table.ts';
+import { applyTableAction, tableMenuItems } from '../public/utils/markdown-table-editor.ts';
 import { applyFormat, renderMarkdownToolbar, wireMarkdownToolbar } from '../public/utils/markdown-toolbar.ts';
 
 const g = /** @type {any} */ (globalThis);
+/** @param {string} rel */
+const read = (rel) => readFile(new URL(`../${rel}`, import.meta.url), 'utf8');
 
 // --------------------------------------------------------------------------
 // 1. GFM table rendering (renderMarkdownLight)
@@ -35,7 +49,7 @@ test('renderMarkdownLight renders a standard GFM pipe table with alignment and i
   ].join('\n');
 
   const out = renderMarkdownLight(md);
-  assert.match(out, /<div class="note-md-table-wrap"><table class="note-md-table">/);
+  assert.match(out, /<div class="note-md-table-wrap"><table class="note-md-table" data-md-table-index="0"/);
   assert.match(out, /<thead><tr><th class="note-md-table__cell">Name<\/th><th class="note-md-table__cell note-md-table__cell--center">Menge<\/th><th class="note-md-table__cell note-md-table__cell--right">Preis<\/th><\/tr><\/thead>/);
   assert.match(out, /<strong>Milch<\/strong>/);
   assert.match(out, /<code class="note-md-code">2<\/code>/);
@@ -82,12 +96,26 @@ test('multiple tables in one note coexist cleanly with headings and checklists',
 
   const out = renderMarkdownLight(md);
   assert.match(out, /note-md-h1/);
+  assert.match(out, /data-md-table-index="0"/);
   assert.match(out, /note-md-checklist/);
-  assert.equal((out.match(/<table class="note-md-table">/g) ?? []).length, 2);
+  assert.match(out, /data-md-table-index="1"/);
+});
+
+test('interactive table option emits editable cell attributes and menu trigger, static omits them', () => {
+  const md = '| A | B |\n| --- | --- |\n| 1 | 2 |';
+  const staticOut = renderMarkdownLight(md);
+  assert.doesNotMatch(staticOut, /note-md-table--interactive/);
+  assert.doesNotMatch(staticOut, /data-md-table-menu/);
+
+  const liveOut = renderMarkdownLight(md, { tables: { interactive: true, menuLabel: 'Tabellenaktionen' } });
+  assert.match(liveOut, /note-md-table--interactive/);
+  assert.match(liveOut, /data-md-row="-1" data-md-col="0" data-md-raw="A"/);
+  assert.match(liveOut, /data-md-row="0" data-md-col="1" data-md-raw="2"/);
+  assert.match(liveOut, /data-md-table-menu="1" aria-label="Tabellenaktionen"/);
 });
 
 // --------------------------------------------------------------------------
-// 2. Pure table parsing, generation and serialization
+// 2. Pure table engine (create, mutate, serialize, replace)
 // --------------------------------------------------------------------------
 
 test('createMarkdownTable builds 1 header row plus the requested number of data rows', () => {
@@ -104,25 +132,88 @@ test('createMarkdownTable builds 1 header row plus the requested number of data 
   assert.equal(parsed[0].rows.length, 2);
 });
 
-test('serializeMarkdownTable preserves alignments and escapes pipes and line breaks', () => {
-  const md = serializeMarkdownTable({
-    headers: ['A | B', 'Center', 'Right'],
-    alignments: ['left', 'center', 'right'],
-    rows: [['x | y\nz', '1', '2']],
-  });
-  assert.equal(md, [
-    '| A \\| B | Center | Right |',
-    '| :--- | :---: | ---: |',
-    '| x \\| y z | 1 | 2 |',
-  ].join('\n'));
-  const [parsed] = findMarkdownTables(md);
-  assert.deepEqual(parsed.headers, ['A | B', 'Center', 'Right']);
-  assert.deepEqual(parsed.alignments, ['left', 'center', 'right']);
-  assert.deepEqual(parsed.rows, [['x | y z', '1', '2']]);
+test('row and column mutations obey header and minimum-size boundaries', () => {
+  const [tbl] = findMarkdownTables('| A | B |\n| :--- | ---: |\n| 1 | 2 |\n| 3 | 4 |');
+
+  // Cell edit escapes pipes and newlines
+  const edited = updateTableCell(tbl, 0, 1, 'x | y\nz');
+  assert.equal(serializeMarkdownTable(edited).split('\n')[2], '| 1 | x \\| y z |');
+
+  // Insert row above/below
+  assert.equal(canInsertRowAbove(-1), false);
+  assert.equal(insertTableRow(tbl, -1, 'above'), tbl);
+  const belowHead = insertTableRow(tbl, -1, 'below');
+  assert.deepEqual(belowHead.rows, [['', ''], ['1', '2'], ['3', '4']]);
+  const aboveSecond = insertTableRow(tbl, 1, 'above');
+  assert.deepEqual(aboveSecond.rows, [['1', '2'], ['', ''], ['3', '4']]);
+  const belowSecond = insertTableRow(tbl, 1, 'below');
+  assert.deepEqual(belowSecond.rows, [['1', '2'], ['3', '4'], ['', '']]);
+
+  // Insert column before/after preserves alignments
+  const colBefore = insertTableColumn(tbl, 0, 'before', 'Spalte 0');
+  assert.deepEqual(colBefore.headers, ['Spalte 0', 'A', 'B']);
+  assert.deepEqual(colBefore.alignments, [null, 'left', 'right']);
+  assert.deepEqual(colBefore.rows[0], ['', '1', '2']);
+
+  const colAfter = insertTableColumn(tbl, 1, 'after', 'Spalte 3');
+  assert.deepEqual(colAfter.headers, ['A', 'B', 'Spalte 3']);
+  assert.deepEqual(colAfter.alignments, ['left', 'right', null]);
+
+  // Delete row protects header and last remaining data row
+  assert.equal(canDeleteTableRow(tbl, -1), false);
+  assert.equal(deleteTableRow(tbl, -1), tbl);
+  const oneRow = deleteTableRow(tbl, 0);
+  assert.deepEqual(oneRow.rows, [['3', '4']]);
+  assert.equal(canDeleteTableRow(oneRow, 0), false);
+  assert.equal(deleteTableRow(oneRow, 0), oneRow);
+
+  // Delete column protects last remaining column
+  const oneCol = deleteTableColumn(tbl, 0);
+  assert.deepEqual(oneCol.headers, ['B']);
+  assert.deepEqual(oneCol.alignments, ['right']);
+  assert.equal(canDeleteTableColumn(oneCol), false);
+  assert.equal(deleteTableColumn(oneCol, 0), oneCol);
+});
+
+test('replaceMarkdownTable replaces only the addressed table and preserves CRLF line endings', () => {
+  const original = 'Intro\r\n\r\n| A | B |\r\n| --- | --- |\r\n| 1 | 2 |\r\n\r\nOutro';
+  const next = replaceMarkdownTable(original, 0, (t) => updateTableCell(t, 0, 0, 'Neu'));
+  assert.equal(next, 'Intro\r\n\r\n| A | B |\r\n| --- | --- |\r\n| Neu | 2 |\r\n\r\nOutro');
 });
 
 // --------------------------------------------------------------------------
-// 3. Toolbar integration & dimension dialog
+// 3. Context menu rules & action dispatch
+// --------------------------------------------------------------------------
+
+test('tableMenuItems disables forbidden actions on header, single row and single column', () => {
+  const [multi] = findMarkdownTables('| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |');
+  const headItems = Object.fromEntries(tableMenuItems(multi, -1).map((i) => [i.action, i.disabled]));
+  assert.equal(headItems['insert-row-above'], true);
+  assert.equal(headItems['insert-row-below'], false);
+  assert.equal(headItems['delete-row'], true);
+  assert.equal(headItems['delete-col'], false);
+
+  const bodyItems = Object.fromEntries(tableMenuItems(multi, 0).map((i) => [i.action, i.disabled]));
+  for (const disabled of Object.values(bodyItems)) assert.equal(disabled, false);
+
+  const [single] = findMarkdownTables('| A |\n| --- |\n| 1 |');
+  const singleItems = Object.fromEntries(tableMenuItems(single, 0).map((i) => [i.action, i.disabled]));
+  assert.equal(singleItems['delete-row'], true);
+  assert.equal(singleItems['delete-col'], true);
+});
+
+test('applyTableAction dispatches all six context menu actions', () => {
+  const [tbl] = findMarkdownTables('| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |');
+  assert.equal(applyTableAction(tbl, 'insert-row-above', 1, 0, 'C').rows.length, 3);
+  assert.equal(applyTableAction(tbl, 'insert-row-below', 1, 0, 'C').rows.length, 3);
+  assert.deepEqual(applyTableAction(tbl, 'insert-col-before', 0, 0, 'C').headers, ['C', 'A', 'B']);
+  assert.deepEqual(applyTableAction(tbl, 'insert-col-after', 0, 1, 'C').headers, ['A', 'B', 'C']);
+  assert.equal(applyTableAction(tbl, 'delete-row', 0, 0, 'C').rows.length, 1);
+  assert.deepEqual(applyTableAction(tbl, 'delete-col', 0, 0, 'C').headers, ['B']);
+});
+
+// --------------------------------------------------------------------------
+// 4. Toolbar integration & dimension dialog
 // --------------------------------------------------------------------------
 
 test('toolbar renders a table button and applyFormat inserts a parseable Markdown table', () => {
@@ -149,7 +240,7 @@ test('toolbar renders a table button and applyFormat inserts a parseable Markdow
   assert.equal(tables.length, 1);
   assert.equal(tables[0].headers.length, 2);
   assert.equal(tables[0].rows.length, 3);
-  assert.match(renderMarkdownLight(ta.value), /<table class="note-md-table">/);
+  assert.match(renderMarkdownLight(ta.value), /<table class="note-md-table"/);
 });
 
 test('clicking the toolbar table button asks via askOverModal and inserts on confirm, skips on cancel', async () => {
@@ -233,7 +324,6 @@ test('clicking the toolbar table button asks via askOverModal and inserts on con
     assert.equal(tables[0].headers.length, 4);
     assert.equal(tables[0].rows.length, 3);
     assert.ok(ok.inputEvents() >= 1);
-    assert.equal(ok.textarea.focusCalls, 1);
 
     setupMockModal(null);
     const cancelled = makeHarness();
@@ -247,7 +337,20 @@ test('clicking the toolbar table button asks via askOverModal and inserts on con
 });
 
 // --------------------------------------------------------------------------
-// 4. All 27 locales define every new markdown.table* key
+// 5. Read-only note modal stays non-editable; editor modal wires interactive tables
+// --------------------------------------------------------------------------
+
+test('read-only note modal keeps tables static while note editor wires interactive tables', async () => {
+  const readModalSrc = await read('public/pages/notes/dialogs/read.ts');
+  assert.doesNotMatch(readModalSrc, /editableTables\s*:\s*true/, 'read-only modal must never enable table editing');
+
+  const editorSrc = await read('public/pages/notes/dialogs/note-editor.ts');
+  assert.match(editorSrc, /wireInteractiveReadTables\(/);
+  assert.match(editorSrc, /editableTables:\s*true/);
+});
+
+// --------------------------------------------------------------------------
+// 6. All 27 locales define every new markdown.table* key
 // --------------------------------------------------------------------------
 
 test('all 27 locales define every markdown table key with placeholders preserved', async () => {
@@ -261,6 +364,14 @@ test('all 27 locales define every markdown table key with placeholders preserved
     'tableColumnHeading',
     'tableColumnsRangeError',
     'tableRowsRangeError',
+    'tableEditorLabel',
+    'tableActionsLabel',
+    'tableInsertRowAbove',
+    'tableInsertRowBelow',
+    'tableInsertColBefore',
+    'tableInsertColAfter',
+    'tableDeleteRow',
+    'tableDeleteCol',
   ];
   const dir = new URL('../public/locales/', import.meta.url);
   const files = (await readdir(dir)).filter((f) => f.endsWith('.json'));

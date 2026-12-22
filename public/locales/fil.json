@@ -1429,7 +1429,15 @@
         "tableInsertAction": "Ilagay",
         "tableColumnHeading": "Hanay {{n}}",
         "tableColumnsRangeError": "Pumili ng 1 hanggang 12 hanay.",
-        "tableRowsRangeError": "Pumili ng 1 hanggang 50 hilera ng datos."
+        "tableRowsRangeError": "Pumili ng 1 hanggang 50 hilera ng datos.",
+        "tableEditorLabel": "I-edit ang talahanayan",
+        "tableActionsLabel": "Mga aksyon sa talahanayan",
+        "tableInsertRowAbove": "Maglagay ng hilera sa itaas",
+        "tableInsertRowBelow": "Maglagay ng hilera sa ibaba",
+        "tableInsertColBefore": "Maglagay ng hanay sa unahan",
+        "tableInsertColAfter": "Maglagay ng hanay sa kasunod",
+        "tableDeleteRow": "Burahin ang hilera",
+        "tableDeleteCol": "Burahin ang hanay"
     },
     "contacts": {
         "manageCategories": "Pamahalaan ang mga kategorya",

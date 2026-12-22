@@ -93,20 +93,34 @@ function stripInlineMarkdown(segment: string): string {
 }
 
 /**
- * Renders a parsed GFM Markdown table into safe static HTML.
+ * Renders a parsed GFM Markdown table into safe HTML.
  */
-function renderTableHtml(table: ParsedMarkdownTable): string {
+function renderTableHtml(
+  table: ParsedMarkdownTable,
+  tableIndex: number,
+  { interactive, menuLabel }: { interactive: boolean; menuLabel: string },
+): string {
   const alignClass = (align: TableAlign) => (align === 'center' || align === 'right' ? ` note-md-table__cell--${align}` : '');
-  const renderCell = (tag: 'th' | 'td', cell: string, colIndex: number) => {
+  const renderCell = (tag: 'th' | 'td', cell: string, rowIndex: number, colIndex: number) => {
     const align = alignClass(table.alignments[colIndex] ?? null);
-    return `<${tag} class="note-md-table__cell${align}">${inlineMarkdown(cell)}</${tag}>`;
+    if (!interactive) {
+      return `<${tag} class="note-md-table__cell${align}">${inlineMarkdown(cell)}</${tag}>`;
+    }
+    const menuBtn = `<button type="button" class="row-action note-md-table__menu-btn" data-md-table-menu="1"`
+      + ` aria-label="${esc(menuLabel)}" title="${esc(menuLabel)}">`
+      + `<i data-lucide="ellipsis" class="icon-sm" aria-hidden="true"></i></button>`;
+    return `<${tag} class="note-md-table__cell note-md-table__cell--editable${align}"`
+      + ` data-md-row="${rowIndex}" data-md-col="${colIndex}" data-md-raw="${esc(cell)}" tabindex="0">`
+      + `<span class="note-md-table__cell-text">${inlineMarkdown(cell)}</span>${menuBtn}</${tag}>`;
   };
 
-  const headCells = table.headers.map((cell, c) => renderCell('th', cell, c)).join('');
-  const bodyRows = table.rows.map((row) => (
-    `<tr>${row.map((cell, c) => renderCell('td', cell, c)).join('')}</tr>`
+  const headCells = table.headers.map((cell, c) => renderCell('th', cell, -1, c)).join('');
+  const bodyRows = table.rows.map((row, r) => (
+    `<tr>${row.map((cell, c) => renderCell('td', cell, r, c)).join('')}</tr>`
   )).join('');
-  return `<div class="note-md-table-wrap"><table class="note-md-table">`
+  const cls = interactive ? 'note-md-table note-md-table--interactive' : 'note-md-table';
+  return `<div class="note-md-table-wrap"><table class="${cls}" data-md-table-index="${tableIndex}"`
+    + ` data-md-table-start="${table.startLine}" data-md-table-end="${table.endLine}">`
     + `<thead><tr>${headCells}</tr></thead>`
     + (bodyRows ? `<tbody>${bodyRows}</tbody>` : '')
     + '</table></div>';
@@ -142,6 +156,7 @@ function renderTableHtml(table: ParsedMarkdownTable): string {
  */
 export type MarkdownLightOptions = {
   checklist?: { interactive?: boolean; toggleLabel?: string; stateLabels?: { checked: string; unchecked: string } };
+  tables?: { interactive?: boolean; menuLabel?: string };
 };
 
 export function renderMarkdownLight(text: string | null | undefined, options: MarkdownLightOptions = {}): string {
@@ -152,11 +167,16 @@ export function renderMarkdownLight(text: string | null | undefined, options: Ma
   // Nur ohne `interactive` - ein Kästchen ist entweder Bedienelement oder
   // Zeichen, nie beides.
   const stateLabels   = liveChecklist ? null : options.checklist?.stateLabels ?? null;
+  const tableOpts     = {
+    interactive: options.tables?.interactive === true,
+    menuLabel:   options.tables?.menuLabel ?? '',
+  };
 
   const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
   const html: string[] = [];
   let list: { tag: 'ul' | 'ol'; checklist?: boolean } | null = null;
   let para: string[] = [];
+  let tableIndex = 0;
 
   const flushPara = () => {
     if (para.length) { html.push(`<p class="note-md-p">${para.join('<br>')}</p>`); para = []; }
@@ -175,7 +195,8 @@ export function renderMarkdownLight(text: string | null | undefined, options: Ma
     const table = parseMarkdownTableAt(lines, index);
     if (table) {
       flushPara(); closeList();
-      html.push(renderTableHtml(table));
+      html.push(renderTableHtml(table, tableIndex, tableOpts));
+      tableIndex += 1;
       index = table.endLine;
       continue;
     }

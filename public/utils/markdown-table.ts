@@ -1,6 +1,6 @@
 /**
  * Module: Markdown tables (GFM pipe tables)
- * Purpose: Parse, generate and serialize GFM Markdown tables cleanly
+ * Purpose: Parse, generate, mutate and serialize GFM Markdown tables cleanly
  *          without DOM or external dependencies.
  */
 
@@ -202,4 +202,103 @@ export function createMarkdownTable(
   const alignments: TableAlign[] = Array.from({ length: safeCols }, () => null);
   const rows = Array.from({ length: safeRows }, () => Array.from({ length: safeCols }, () => ''));
   return serializeMarkdownTable({ headers, alignments, rows });
+}
+
+export function canInsertRowAbove(rowIndex: number): boolean {
+  return rowIndex >= 0;
+}
+
+export function canDeleteTableRow(table: TableData, rowIndex: number): boolean {
+  return rowIndex >= 0 && rowIndex < table.rows.length && table.rows.length > 1;
+}
+
+export function canDeleteTableColumn(table: TableData): boolean {
+  return table.headers.length > 1;
+}
+
+export function updateTableCell(table: TableData, rowIndex: number, colIndex: number, value: string): TableData {
+  if (colIndex < 0 || colIndex >= table.headers.length) return table;
+  if (rowIndex === -1) {
+    const headers = table.headers.slice();
+    headers[colIndex] = value;
+    return { headers, alignments: table.alignments.slice(), rows: table.rows.map((r) => r.slice()) };
+  }
+  if (rowIndex < 0 || rowIndex >= table.rows.length) return table;
+  const rows = table.rows.map((r, i) => {
+    if (i !== rowIndex) return r.slice();
+    const copy = normalizeRow(r, table.headers.length);
+    copy[colIndex] = value;
+    return copy;
+  });
+  return { headers: table.headers.slice(), alignments: table.alignments.slice(), rows };
+}
+
+export function insertTableRow(table: TableData, rowIndex: number, position: 'above' | 'below'): TableData {
+  if (rowIndex < 0 && position === 'above') return table;
+  const empty = Array.from({ length: table.headers.length }, () => '');
+  const rows = table.rows.map((r) => normalizeRow(r, table.headers.length));
+  const insertAt = rowIndex < 0
+    ? 0
+    : Math.min(rows.length, Math.max(0, position === 'above' ? rowIndex : rowIndex + 1));
+  rows.splice(insertAt, 0, empty);
+  return { headers: table.headers.slice(), alignments: table.alignments.slice(), rows };
+}
+
+export function insertTableColumn(
+  table: TableData,
+  colIndex: number,
+  position: 'before' | 'after',
+  headerText = '',
+): TableData {
+  if (table.headers.length >= MAX_TABLE_COLS) return table;
+  const insertAt = Math.min(
+    table.headers.length,
+    Math.max(0, position === 'before' ? colIndex : colIndex + 1),
+  );
+  const headers = table.headers.slice();
+  headers.splice(insertAt, 0, headerText);
+  const alignments = table.alignments.slice();
+  alignments.splice(insertAt, 0, null);
+  const rows = table.rows.map((r) => {
+    const copy = normalizeRow(r, table.headers.length);
+    copy.splice(insertAt, 0, '');
+    return copy;
+  });
+  return { headers, alignments, rows };
+}
+
+export function deleteTableRow(table: TableData, rowIndex: number): TableData {
+  if (!canDeleteTableRow(table, rowIndex)) return table;
+  const rows = table.rows.filter((_, i) => i !== rowIndex).map((r) => r.slice());
+  return { headers: table.headers.slice(), alignments: table.alignments.slice(), rows };
+}
+
+export function deleteTableColumn(table: TableData, colIndex: number): TableData {
+  if (!canDeleteTableColumn(table) || colIndex < 0 || colIndex >= table.headers.length) return table;
+  const headers = table.headers.filter((_, i) => i !== colIndex);
+  const alignments = table.alignments.filter((_, i) => i !== colIndex);
+  const rows = table.rows.map((r) => normalizeRow(r, table.headers.length).filter((_, i) => i !== colIndex));
+  return { headers, alignments, rows };
+}
+
+/**
+ * Replaces the `tableIndex`-th Markdown table in `content` while keeping all
+ * surrounding lines and original line endings intact.
+ */
+export function replaceMarkdownTable(
+  content: string,
+  tableIndex: number,
+  updater: (table: ParsedMarkdownTable) => TableData,
+): string {
+  const tables = findMarkdownTables(content);
+  const target = tables[tableIndex];
+  if (!target) return content;
+
+  const updated = updater(target);
+  const parts = String(content).split(/(\r\n|\n|\r)/);
+  const eol = parts.find((p, i) => i % 2 === 1) ?? '\n';
+  const before = parts.slice(0, target.startLine * 2).join('');
+  const after = parts.slice(target.endLine * 2 + 1).join('');
+  const serialized = serializeMarkdownTable(updated).split('\n').join(eol);
+  return `${before}${serialized}${after}`;
 }
